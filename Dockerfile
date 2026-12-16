@@ -251,7 +251,15 @@ RUN apt-get update \
       # clean cache and logs
       && rm -rf /var/lib/apt/lists/* /var/log/* /var/tmp/* ~/.npm
 
-# Switch back to jovyan to avoid accidental container runs as root
+# Notebook user "dept18" instead of the image default "jovyan" (same uid 1000, group users).
+# /home/jovyan stays as a link, so notebooks with old /home/jovyan/... paths keep working.
+# NORTH mounts work/ and uploads/ under mount_path (configs/nomad.yaml: /home/dept18).
+ENV NB_USER=dept18 \
+    HOME=/home/dept18
+RUN usermod --login dept18 --home /home/dept18 --move-home jovyan \
+ && ln -s /home/dept18 /home/jovyan
+
+# Switch back to the notebook user to avoid accidental container runs as root
 USER ${NB_UID}
 WORKDIR "${HOME}"
 
