@@ -256,8 +256,11 @@ RUN apt-get update \
 # NORTH mounts work/ and uploads/ under mount_path (configs/nomad.yaml: /home/dept18).
 ENV NB_USER=dept18 \
     HOME=/home/dept18
+# start.sh runs with "set -e" and looks up the jovyan user, which no longer exists: allow that to fail.
 RUN usermod --login dept18 --home /home/dept18 --move-home jovyan \
- && ln -s /home/dept18 /home/jovyan
+ && ln -s /home/dept18 /home/jovyan \
+ && sed -i 's#id -\([ug]\) jovyan 2>/dev/null)#id -\1 jovyan 2>/dev/null || true)#' /usr/local/bin/start.sh \
+ && test "$(grep -c 'jovyan 2>/dev/null || true)' /usr/local/bin/start.sh)" -eq 2
 
 # Switch back to the notebook user to avoid accidental container runs as root
 USER ${NB_UID}
